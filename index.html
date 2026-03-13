@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hotel IXO Bekasi — Review Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: rgba(255,255,255,0.07);
+    --accent: #f97316;
+    --accent2: #38bdf8;
+    --accent3: #a78bfa;
+    --good: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --text: #f0f0f0;
+    --muted: #7a8394;
+    --card-glow: rgba(249,115,22,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE TEXTURE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    position: relative;
+    padding: 48px 48px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    overflow: hidden;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    top: -80px; left: -80px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(249,115,22,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .header-left { position: relative; z-index: 1; }
+
+  .eyebrow {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 20px;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 4vw, 52px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -1.5px;
+    color: var(--text);
+  }
+
+  h1 span {
+    color: var(--accent);
+  }
+
+  .header-meta {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 10px;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .header-meta span { display: flex; align-items: center; gap: 6px; }
+
+  .header-stat {
+    position: relative;
+    z-index: 1;
+    text-align: right;
+  }
+
+  .header-stat .big-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 56px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .header-stat .label {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* MAIN GRID */
+  main {
+    padding: 40px 48px;
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 24px;
+  }
+
+  /* TOP KPI ROW */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+    cursor: default;
+  }
+
+  .kpi-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(249,115,22,0.3);
+  }
+
+  .kpi-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--kpi-color, var(--accent));
+  }
+
+  .kpi-icon {
+    font-size: 22px;
+    margin-bottom: 12px;
+    opacity: 0.8;
+  }
+
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--kpi-color, var(--text));
+    line-height: 1;
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  .kpi-badge {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: rgba(52,211,153,0.15);
+    color: var(--good);
+  }
+
+  /* CHART CARDS */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+  }
+
+  .chart-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 24px;
+  }
+
+  .chart-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    gap: 16px;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .card-subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .card-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .badge-orange { background: rgba(249,115,22,0.15); color: var(--accent); }
+  .badge-blue { background: rgba(56,189,248,0.15); color: var(--accent2); }
+  .badge-purple { background: rgba(167,139,250,0.15); color: var(--accent3); }
+  .badge-red { background: rgba(248,113,113,0.15); color: var(--bad); }
+  .badge-green { background: rgba(52,211,153,0.15); color: var(--good); }
+
+  canvas { max-height: 280px; }
+
+  /* MAGIC WORD CLOUD */
+  .word-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .word-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-weight: 600;
+    font-size: 13px;
+    transition: transform 0.15s;
+    cursor: default;
+    border: 1px solid transparent;
+  }
+
+  .word-tag:hover { transform: scale(1.05); }
+
+  .word-tag.positive {
+    background: rgba(52,211,153,0.1);
+    color: var(--good);
+    border-color: rgba(52,211,153,0.2);
+  }
+
+  .word-tag.negative {
+    background: rgba(248,113,113,0.1);
+    color: var(--bad);
+    border-color: rgba(248,113,113,0.2);
+  }
+
+  .word-tag .count {
+    background: rgba(255,255,255,0.1);
+    border-radius: 100px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* SIZE VARIANTS */
+  .word-tag.xl { font-size: 18px; padding: 8px 18px; }
+  .word-tag.lg { font-size: 15px; padding: 7px 16px; }
+  .word-tag.md { font-size: 13px; }
+  .word-tag.sm { font-size: 11px; padding: 5px 10px; }
+
+  /* PROBLEM LIST */
+  .problem-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .problem-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .problem-rank {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    width: 24px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  .problem-label {
+    font-size: 13px;
+    font-weight: 500;
+    flex: 1;
+  }
+
+  .problem-bar-wrap {
+    flex: 2;
+    background: var(--surface2);
+    border-radius: 100px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  .problem-bar {
+    height: 100%;
+    border-radius: 100px;
+    background: var(--bar-color, var(--accent));
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .problem-count {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    width: 28px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* RECOMMENDATION CARDS */
+  .reco-list { display: flex; flex-direction: column; gap: 14px; }
+
+  .reco-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--reco-color, var(--accent));
+    border-radius: 0 12px 12px 0;
+    padding: 16px 18px;
+    transition: transform 0.15s;
+  }
+
+  .reco-card:hover { transform: translateX(4px); }
+
+  .reco-priority {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--reco-color, var(--accent));
+    margin-bottom: 6px;
+  }
+
+  .reco-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .reco-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* FULL WIDTH CHART */
+  .full-width { grid-column: 1 / -1; }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* RATING DISTRIBUTION */
+  .rating-dist {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .rating-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .rating-star {
+    font-size: 13px;
+    font-weight: 700;
+    width: 30px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .rating-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .rating-bar-fill {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .rating-pct {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    width: 36px;
+    text-align: right;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .kpi-card, .card { animation: fadeUp 0.5s both; }
+  .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+  .kpi-card:nth-child(2) { animation-delay: 0.1s; }
+  .kpi-card:nth-child(3) { animation-delay: 0.15s; }
+  .kpi-card:nth-child(4) { animation-delay: 0.2s; }
+  .kpi-card:nth-child(5) { animation-delay: 0.25s; }
+
+  /* EMOJI */
+  .emoji { font-style: normal; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+
+  @media (max-width: 900px) {
+    header { padding: 28px 24px 24px; flex-direction: column; align-items: flex-start; }
+    main { padding: 24px; }
+    .chart-grid, .chart-grid-3, .chart-grid-2 { grid-template-columns: 1fr; }
+    footer { padding: 20px 24px; flex-direction: column; gap: 8px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="eyebrow">Review Intelligence Dashboard</div>
+    <h1>Hotel <span>IXO</span> Bekasi<br>Magic Word Analysis</h1>
+    <div class="header-meta">
+      <span>📍 Bekasi, Jawa Barat</span>
+      <span>📅 Data: Jul 2024 – Feb 2026</span>
+      <span>🔗 Source: Traveloka</span>
+    </div>
+  </div>
+  <div class="header-stat">
+    <div class="big-num">200</div>
+    <div class="label">Total Ulasan</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- KPI ROW -->
+  <div class="kpi-row">
+    <div class="kpi-card" style="--kpi-color: var(--good)">
+      <div class="kpi-icon">⭐</div>
+      <div class="kpi-value">4.47</div>
+      <div class="kpi-label">Avg. Rating Keseluruhan</div>
+      <span class="kpi-badge">dari skala 5.0</span>
+    </div>
+    <div class="kpi-card" style="--kpi-color: var(--accent)">
+      <div class="kpi-icon">😊</div>
+      <div class="kpi-value">59%</div>
+      <div class="kpi-label">Rating Bintang 5</div>
+      <span class="kpi-badge">118 ulasan</span>
+    </div>
+    <div class="kpi-card" style="--kpi-color: var(--accent2)">
+      <div class="kpi-icon">⚠️</div>
+      <div class="kpi-value">12%</div>
+      <div class="kpi-label">Ulasan Bermasalah (≤3⭐)</div>
+      <div class="kpi-label" style="margin-top:6px; color:var(--bad); font-weight:600;">24 ulasan negatif</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: var(--accent3)">
+      <div class="kpi-icon">🏆</div>
+      <div class="kpi-value">#1</div>
+      <div class="kpi-label">Magic Word Positif</div>
+      <div class="kpi-label" style="margin-top:6px; color:var(--good); font-weight:600;">"Friendly" — 64x</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: var(--bad)">
+      <div class="kpi-icon">🔧</div>
+      <div class="kpi-value">#1</div>
+      <div class="kpi-label">Keluhan Utama</div>
+      <div class="kpi-label" style="margin-top:6px; color:var(--bad); font-weight:600;">"Improve" — 13x</div>
+    </div>
+  </div>
+
+  <!-- SECTION: MAGIC WORDS -->
+  <div class="section-label">Magic Word Analysis — Kata yang Sering Muncul</div>
+
+  <div class="chart-grid-2">
+    <!-- POSITIVE MAGIC WORDS -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">✅ Magic Words Positif</div>
+          <div class="card-subtitle">Kata kunci yang membuat tamu puas & merekomendasikan hotel</div>
+        </div>
+        <span class="card-badge badge-green">Kekuatan Hotel</span>
+      </div>
+      <div class="word-cloud">
+        <span class="word-tag positive xl">friendly <span class="count">64</span></span>
+        <span class="word-tag positive xl">clean <span class="count">59</span></span>
+        <span class="word-tag positive lg">good <span class="count">43</span></span>
+        <span class="word-tag positive lg">comfortable <span class="count">38</span></span>
+        <span class="word-tag positive md">recommended <span class="count">15</span></span>
+        <span class="word-tag positive md">great <span class="count">12</span></span>
+        <span class="word-tag positive md">strategic <span class="count">11</span></span>
+        <span class="word-tag positive sm">nice <span class="count">9</span></span>
+        <span class="word-tag positive sm">best <span class="count">8</span></span>
+        <span class="word-tag positive sm">cool <span class="count">6</span></span>
+        <span class="word-tag positive sm">excellent <span class="count">5</span></span>
+        <span class="word-tag positive sm">affordable <span class="count">5</span></span>
+      </div>
+    </div>
+
+    <!-- NEGATIVE MAGIC WORDS -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">⚠️ Magic Words Negatif / Keluhan</div>
+          <div class="card-subtitle">Kata kunci yang mengindikasikan masalah & perlu perbaikan</div>
+        </div>
+        <span class="card-badge badge-red">Perlu Aksi</span>
+      </div>
+      <div class="word-cloud">
+        <span class="word-tag negative xl">improve <span class="count">13</span></span>
+        <span class="word-tag negative xl">dirty <span class="count">10</span></span>
+        <span class="word-tag negative lg">smell <span class="count">8</span></span>
+        <span class="word-tag negative lg">AC not cold <span class="count">7</span></span>
+        <span class="word-tag negative md">bad <span class="count">5</span></span>
+        <span class="word-tag negative md">error <span class="count">3</span></span>
+        <span class="word-tag negative md">problem <span class="count">3</span></span>
+        <span class="word-tag negative sm">noisy <span class="count">2</span></span>
+        <span class="word-tag negative sm">expensive <span class="count">2</span></span>
+        <span class="word-tag negative sm">mosquito <span class="count">1</span></span>
+        <span class="word-tag negative sm">disappointed <span class="count">1</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHART: RATINGS + TREND -->
+  <div class="chart-grid">
+    <!-- TREND BULANAN -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">📈 Tren Rating Bulanan</div>
+          <div class="card-subtitle">Perkembangan rata-rata rating tamu per bulan (2024–2026)</div>
+        </div>
+        <span class="card-badge badge-blue">Time Series</span>
+      </div>
+      <canvas id="trendChart"></canvas>
+    </div>
+
+    <!-- RATING DISTRIBUTION -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">⭐ Distribusi Rating</div>
+          <div class="card-subtitle">Sebaran bintang dari 200 ulasan</div>
+        </div>
+        <span class="card-badge badge-orange">200 Ulasan</span>
+      </div>
+      <div class="rating-dist" style="margin-bottom:24px;">
+        <div class="rating-row">
+          <div class="rating-star">5 ⭐</div>
+          <div class="rating-bar-bg"><div class="rating-bar-fill" data-w="59" style="background:var(--good);width:0%"></div></div>
+          <div class="rating-pct">59%</div>
+        </div>
+        <div class="rating-row">
+          <div class="rating-star">4 ⭐</div>
+          <div class="rating-bar-bg"><div class="rating-bar-fill" data-w="29" style="background:var(--accent);width:0%"></div></div>
+          <div class="rating-pct">29%</div>
+        </div>
+        <div class="rating-row">
+          <div class="rating-star">3 ⭐</div>
+          <div class="rating-bar-bg"><div class="rating-bar-fill" data-w="12" style="background:var(--bad);width:0%"></div></div>
+          <div class="rating-pct">12%</div>
+        </div>
+      </div>
+      <canvas id="donutChart" style="max-height:180px;"></canvas>
+    </div>
+  </div>
+
+  <!-- SECTION: PROBLEMS -->
+  <div class="section-label">Problem Analysis — Kategori Masalah Utama</div>
+
+  <div class="chart-grid">
+    <!-- BAR CHART PROBLEMS -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🔍 Frekuensi Topik Ulasan</div>
+          <div class="card-subtitle">Berapa banyak ulasan yang menyebut tiap kategori (positif & negatif)</div>
+        </div>
+        <span class="card-badge badge-orange">12 Kategori</span>
+      </div>
+      <canvas id="categoryChart"></canvas>
+    </div>
+
+    <!-- PROBLEM RANKING -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🚨 Top Problem untuk Diperbaiki</div>
+          <div class="card-subtitle">Diurutkan berdasarkan frekuensi keluhan negatif tamu</div>
+        </div>
+        <span class="card-badge badge-red">Action Required</span>
+      </div>
+      <div class="problem-list">
+        <div class="problem-item">
+          <div class="problem-rank">01</div>
+          <div class="problem-label">🧹 Kebersihan Kamar</div>
+          <div class="problem-bar-wrap"><div class="problem-bar" data-w="100" style="--bar-color:var(--bad);width:0%"></div></div>
+          <div class="problem-count">13</div>
+        </div>
+        <div class="problem-item">
+          <div class="problem-rank">02</div>
+          <div class="problem-label">❄️ AC Tidak Dingin</div>
+          <div class="problem-bar-wrap"><div class="problem-bar" data-w="77" style="--bar-color:var(--bad);width:0%"></div></div>
+          <div class="problem-count">10</div>
+        </div>
+        <div class="problem-item">
+          <div class="problem-rank">03</div>
+          <div class="problem-label">👃 Bau / Aroma Tidak Sedap</div>
+          <div class="problem-bar-wrap"><div class="problem-bar" data-w="62" style="--bar-color:var(--warn);width:0%"></div></div>
+          <div class="problem-count">8</div>
+        </div>
+        <div class="problem-item">
+          <div class="problem-rank">04</div>
+          <div class="problem-label">📺 TV / Remote Rusak</div>
+          <div class="problem-bar-wrap"><div class="problem-bar" data-w="38" style="--bar-color:var(--warn);width:0%"></div></div>
+          <div class="problem-count">5</div>
+        </div>
+        <div class="problem-item">
+          <div class="problem-rank">05</div>
+          <div class="problem-label">📶 WiFi Lemah</div>
+          <div class="problem-bar-wrap"><div class="problem-bar" data-w="31" style="--bar-color:var(--warn);width:0%"></div></div>
+          <div class="problem-count">4</div>
+        </div>
+        <div class="problem-item">
+          <div class="problem-rank">06</div>
+          <div class="problem-label">🔊 Kebisingan</div>
+          <div class="problem-bar-wrap"><div class="problem-bar" data-w="23" style="--bar-color:var(--accent2);width:0%"></div></div>
+          <div class="problem-count">3</div>
+        </div>
+        <div class="problem-item">
+          <div class="problem-rank">07</div>
+          <div class="problem-label">🪟 Kamar Sempit</div>
+          <div class="problem-bar-wrap"><div class="problem-bar" data-w="15" style="--bar-color:var(--accent2);width:0%"></div></div>
+          <div class="problem-count">2</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: TRAVELER -->
+  <div class="section-label">Segmen Tamu & Rekomendasi Perbaikan</div>
+
+  <div class="chart-grid-3">
+    <!-- TRAVELER PIE -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">👥 Segmen Tamu</div>
+          <div class="card-subtitle">Berdasarkan tipe perjalanan</div>
+        </div>
+      </div>
+      <canvas id="travelerChart" style="max-height:220px;"></canvas>
+    </div>
+
+    <!-- TOP STRENGTHS -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">💪 Kekuatan Utama Hotel</div>
+          <div class="card-subtitle">Aspek yang paling sering dipuji tamu</div>
+        </div>
+        <span class="card-badge badge-green">Keep It Up!</span>
+      </div>
+      <div class="reco-list">
+        <div class="reco-card" style="--reco-color:var(--good)">
+          <div class="reco-priority">🥇 Kekuatan #1</div>
+          <div class="reco-title">Staff yang Ramah</div>
+          <div class="reco-desc">Disebut 64x — "friendly" adalah magic word terkuat. Pertahankan budaya pelayanan hangat ini.</div>
+        </div>
+        <div class="reco-card" style="--reco-color:var(--good)">
+          <div class="reco-priority">🥈 Kekuatan #2</div>
+          <div class="reco-title">Kebersihan Kamar</div>
+          <div class="reco-desc">Disebut 59x positif, meski ada 10x keluhan negatif — konsistensi perlu dijaga.</div>
+        </div>
+        <div class="reco-card" style="--reco-color:var(--accent2)">
+          <div class="reco-priority">🥉 Kekuatan #3</div>
+          <div class="reco-title">Lokasi Strategis</div>
+          <div class="reco-desc">Dekat Stasiun Bekasi — aset utama yang sangat diapresiasi tamu transit & bisnis.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECOMMENDATIONS -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🎯 Rekomendasi Perbaikan</div>
+          <div class="card-subtitle">Action plan berdasarkan data keluhan tamu</div>
+        </div>
+        <span class="card-badge badge-red">Prioritas</span>
+      </div>
+      <div class="reco-list">
+        <div class="reco-card" style="--reco-color:var(--bad)">
+          <div class="reco-priority">🔴 URGENT — Problem #1</div>
+          <div class="reco-title">Audit Kebersihan Kamar Harian</div>
+          <div class="reco-desc">Buat SOP inspeksi headboard, bathroom, dan sprei setiap pergantian tamu. Tambah checklist digital housekeeping.</div>
+        </div>
+        <div class="reco-card" style="--reco-color:var(--bad)">
+          <div class="reco-priority">🔴 URGENT — Problem #2</div>
+          <div class="reco-title">Servis & Kalibrasi AC Rutin</div>
+          <div class="reco-desc">Jadwalkan pembersihan filter AC bulanan. Siapkan SOP: jika tamu komplain AC, respon dalam 15 menit.</div>
+        </div>
+        <div class="reco-card" style="--reco-color:var(--warn)">
+          <div class="reco-priority">🟡 PENTING — Problem #3</div>
+          <div class="reco-title">Atasi Masalah Bau Kamar</div>
+          <div class="reco-desc">Gunakan pewangi ruangan berkualitas, periksa saluran air & karpet. Bau adalah faktor pemberi kesan pertama.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL WIDTH: COMPARISON CHART -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">📊 Perbandingan Magic Words: Positif vs Negatif per Kategori</div>
+        <div class="card-subtitle">Analisis sentimen per aspek hotel — seberapa banyak pujian vs keluhan di tiap kategori</div>
+      </div>
+      <span class="card-badge badge-purple">Sentiment Analysis</span>
+    </div>
+    <canvas id="sentimentChart" style="max-height:320px;"></canvas>
+  </div>
+
+</main>
+
+<footer>
+  <span>🏨 Hotel IXO Bekasi — Review Intelligence Dashboard</span>
+  <span>Data: 200 ulasan Traveloka · Mar 2026 · Powered by AI Analysis</span>
+</footer>
+
+<script>
+// Chart.js defaults
+Chart.defaults.color = '#7a8394';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+
+const accent = '#f97316';
+const accent2 = '#38bdf8';
+const accent3 = '#a78bfa';
+const good = '#34d399';
+const warn = '#fbbf24';
+const bad = '#f87171';
+
+// 1. TREND CHART
+const trendCtx = document.getElementById('trendChart').getContext('2d');
+new Chart(trendCtx, {
+  type: 'line',
+  data: {
+    labels: ['Jul\'24','Aug\'24','Sep\'24','Oct\'24','Nov\'24','Dec\'24','Jan\'25','Feb\'25','Mar\'25','Apr\'25','May\'25','Jun\'25','Jul\'25','Aug\'25','Sep\'25','Oct\'25','Nov\'25','Dec\'25','Jan\'26','Feb\'26'],
+    datasets: [{
+      label: 'Avg Rating',
+      data: [3.86, 4.57, 4.20, 4.50, 3.93, 4.40, 4.23, 4.50, 4.57, 3.89, 4.70, 4.75, 4.71, 4.71, 4.50, 4.83, 4.75, 4.50, 4.38, 4.60],
+      borderColor: accent,
+      backgroundColor: 'rgba(249,115,22,0.08)',
+      borderWidth: 2.5,
+      pointBackgroundColor: accent,
+      pointRadius: 4,
+      pointHoverRadius: 7,
+      tension: 0.4,
+      fill: true,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#181c24',
+        borderColor: 'rgba(249,115,22,0.3)',
+        borderWidth: 1,
+        callbacks: {
+          label: ctx => `Rating: ${ctx.parsed.y.toFixed(2)} ⭐`
+        }
+      }
+    },
+    scales: {
+      y: {
+        min: 3.0, max: 5.0,
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { stepSize: 0.5, callback: v => v.toFixed(1) + '⭐' }
+      },
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+// 2. DONUT CHART
+const donutCtx = document.getElementById('donutChart').getContext('2d');
+new Chart(donutCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['⭐⭐⭐⭐⭐ (5)', '⭐⭐⭐⭐ (4)', '⭐⭐⭐ (3)'],
+    datasets: [{
+      data: [118, 58, 24],
+      backgroundColor: [good, accent, bad],
+      borderColor: '#111318',
+      borderWidth: 3,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '68%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { padding: 16, font: { size: 12 }, usePointStyle: true, pointStyleWidth: 8 }
+      },
+      tooltip: {
+        backgroundColor: '#181c24',
+        borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1
+      }
+    }
+  }
+});
+
+// 3. CATEGORY BAR CHART
+const catCtx = document.getElementById('categoryChart').getContext('2d');
+new Chart(catCtx, {
+  type: 'bar',
+  data: {
+    labels: ['AC/Pendingin','Pelayanan','Lokasi','Kebersihan','Harga','Kamar Mandi','Fasilitas','WiFi','TV','Ukuran Kamar','Kebisingan','Nyamuk'],
+    datasets: [{
+      label: 'Jumlah Ulasan',
+      data: [120, 83, 75, 72, 31, 27, 17, 14, 10, 9, 5, 1],
+      backgroundColor: [
+        'rgba(56,189,248,0.7)',
+        'rgba(52,211,153,0.7)',
+        'rgba(167,139,250,0.7)',
+        'rgba(249,115,22,0.7)',
+        'rgba(251,191,36,0.7)',
+        'rgba(249,115,22,0.5)',
+        'rgba(52,211,153,0.5)',
+        'rgba(56,189,248,0.5)',
+        'rgba(248,113,113,0.7)',
+        'rgba(167,139,250,0.5)',
+        'rgba(248,113,113,0.5)',
+        'rgba(251,191,36,0.5)',
+      ],
+      borderColor: 'transparent',
+      borderRadius: 8,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    indexAxis: 'y',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#181c24',
+        borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1
+      }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 11 } } },
+      y: { grid: { display: false }, ticks: { font: { size: 12 } } }
+    }
+  }
+});
+
+// 4. TRAVELER PIE
+const travCtx = document.getElementById('travelerChart').getContext('2d');
+new Chart(travCtx, {
+  type: 'pie',
+  data: {
+    labels: ['Transit', 'Business', 'Tidak Disebutkan'],
+    datasets: [{
+      data: [35, 29, 136],
+      backgroundColor: [accent, accent2, accent3],
+      borderColor: '#111318',
+      borderWidth: 3,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { padding: 14, font: { size: 12 }, usePointStyle: true, pointStyleWidth: 8 }
+      },
+      tooltip: {
+        backgroundColor: '#181c24',
+        borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1,
+        callbacks: {
+          label: ctx => ` ${ctx.label}: ${ctx.parsed} tamu (${Math.round(ctx.parsed/200*100)}%)`
+        }
+      }
+    }
+  }
+});
+
+// 5. SENTIMENT COMPARISON
+const sentCtx = document.getElementById('sentimentChart').getContext('2d');
+new Chart(sentCtx, {
+  type: 'bar',
+  data: {
+    labels: ['Kebersihan', 'AC/Suhu', 'Pelayanan Staff', 'Lokasi', 'Fasilitas', 'WiFi', 'TV', 'Harga', 'Kamar Mandi', 'Kebisingan'],
+    datasets: [
+      {
+        label: '✅ Pujian Positif',
+        data: [59, 88, 74, 68, 12, 8, 6, 22, 18, 2],
+        backgroundColor: 'rgba(52,211,153,0.75)',
+        borderRadius: 6,
+        borderSkipped: false,
+      },
+      {
+        label: '⚠️ Keluhan Negatif',
+        data: [13, 10, 2, 0, 3, 6, 4, 3, 4, 3],
+        backgroundColor: 'rgba(248,113,113,0.75)',
+        borderRadius: 6,
+        borderSkipped: false,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: {
+        position: 'top',
+        align: 'end',
+        labels: { padding: 16, font: { size: 12 }, usePointStyle: true, pointStyleWidth: 8 }
+      },
+      tooltip: {
+        backgroundColor: '#181c24',
+        borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 12 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+// Animate bars on load
+function animateBars() {
+  document.querySelectorAll('[data-w]').forEach(el => {
+    setTimeout(() => {
+      el.style.width = el.dataset.w + '%';
+    }, 500);
+  });
+}
+
+// Animate problem bars
+document.querySelectorAll('.problem-bar[data-w]').forEach(el => {
+  setTimeout(() => {
+    el.style.width = el.dataset.w + '%';
+  }, 800);
+});
+
+window.addEventListener('load', animateBars);
+</script>
+</body>
+</html>
